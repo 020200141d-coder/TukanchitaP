@@ -17,6 +17,7 @@ import pagosRoutes from '../modules/pagos/pagos.routes.js';
 import anunciosRoutes from '../modules/anuncios/anuncios.routes.js';
 import imagenesRoutes from '../modules/imagenes/imagenes.routes.js';
 import adminRoutes from '../modules/admin/admin.routes.js';
+import climaRoutes from '../modules/clima/clima.routes.js';
 
 const router = Router();
 
@@ -26,6 +27,7 @@ router.use('/api/canchas', canchasRoutes);
 router.use('/api', horariosRoutes); // tarifas, bloqueos y horas libres
 router.use('/api', reservasRoutes);
 router.use('/api', pagosRoutes); // comprobantes Yape/Plin y reseñas
+router.use('/api', climaRoutes); // pronóstico por cancha y techadas libres si llueve
 router.use('/api/anuncios', anunciosRoutes);
 router.use('/api/imagenes', imagenesRoutes);
 router.use('/api/admin', adminRoutes);

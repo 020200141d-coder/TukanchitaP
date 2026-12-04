@@ -11,6 +11,8 @@
 //      Queda esperando pago unos minutos en "Mis reservas".
 //  Portada: la primera foto de la cancha o la imagen "cancha sin foto" que
 //  define el admin.
+//  Clima: cada hora muestra el pronóstico (Open-Meteo, vía nuestra API); si la
+//  hora elegida pinta lluvia, AvisoLluvia sugiere techadas libres cerca.
 //  Extras gratis: "Cómo llegar" (enlace de Google Maps, sin API) y WhatsApp
 //  del dueño (wa.me con texto listo). Un anuncio discreto al final de la
 //  ficha; ninguno en el resumen de reserva.
@@ -29,6 +31,7 @@ import { Aviso, Cargando, Etiqueta, MensajeError, Vacio } from '../componentes/E
 import { DIAS, MOTIVOS, TIPOS, enlaceComoLlegar, enlaceWhatsApp, fechaLarga, hoyCusco, soles } from '../util/formato';
 import { ArrowLeft, MessageCircle, Navigation } from 'lucide-react';
 import Estrellas from '../componentes/Estrellas';
+import { AvisoLluvia, ClimaHora, ResumenDia, useClimaDelDia } from '../componentes/Clima';
 
 export default function Cancha() {
   const { id } = useParams();
@@ -45,6 +48,7 @@ export default function Cancha() {
   const dia = useCarga(() => api.get(`/canchas/${id}/disponibilidad`, { params: { fecha } }), [id, fecha]);
   const resenas = useCarga(() => api.get(`/canchas/${id}/resenas`), [id]);
   const reglas = useCarga(() => api.get('/reglas'), []);
+  const clima = useClimaDelDia(id, fecha);
 
   if (ficha.cargando && !ficha.datos) return <Cargando texto="Cargando la cancha…" />;
   if (ficha.error) {
@@ -120,6 +124,7 @@ export default function Cancha() {
             <Etiqueta>Fulbito {c.formato}</Etiqueta>
             {c.techada && <Etiqueta>Techada</Etiqueta>}
             {c.conLuz && <Etiqueta>Con luz</Etiqueta>}
+            {c.garantiaLluvia && !c.techada && <Etiqueta tono="exito">Garantía de lluvia</Etiqueta>}
             {c.promedioEstrellas && (
               <Etiqueta tono="aviso">
                 <Estrellas valor={c.promedioEstrellas} compacta tamano={13} /> ({c.totalResenas})
@@ -141,6 +146,7 @@ export default function Cancha() {
               <input type="date" value={fecha} min={hoyCusco()} max={hoyCusco(reglas.datos?.diasAnticipacion || 30)} onChange={e => { setFecha(e.target.value); setElegida(null); }} aria-label="Día" />
             </div>
             <p className="texto-suave">{fechaLarga(`${fecha}T12:00:00-05:00`)}</p>
+            <ResumenDia clima={clima} />
             {dia.cargando && <Cargando texto="Viendo las horas…" />}
             <MensajeError error={dia.error} alReintentar={dia.recargar} />
             {dia.datos && !dia.datos.abierta && <Vacio titulo="La cancha no atiende este día" texto="Prueba con otra fecha." />}
@@ -161,6 +167,7 @@ export default function Cancha() {
                       >
                         <span>{h.etiqueta}</span>
                         <small>{h.estado === 'libre' ? soles(h.precio) : h.estado === 'bloqueada' ? MOTIVOS[h.motivo] : h.estado}</small>
+                        <ClimaHora dato={clima.porHora[h.hora]} />
                       </button>
                     );
                   })}
@@ -193,6 +200,7 @@ export default function Cancha() {
                   Total aprox. <strong>{soles(precioEstimado)}</strong>
                   {reglas.datos && <span className="texto-suave"> · adelanto {reglas.datos.porcentajeAdelanto}% por Yape/Plin · tienes {reglas.datos.minutosSeparacion} min para pagar</span>}
                 </p>
+                <AvisoLluvia cancha={c} fecha={fecha} hora={elegida.hora} horas={horas} dato={clima.porHora[elegida.hora]} />
                 <MensajeError error={errorReserva} />
                 <button type="button" className="boton boton-principal" disabled={reservando} onClick={reservar}>
                   {reservando ? 'Separando…' : usuario ? 'Separar hora' : 'Ingresa para reservar'}

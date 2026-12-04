@@ -20,6 +20,11 @@
 //  cancelar() aplica la regla 5: si el JUGADOR cancela una reserva confirmada
 //  con menos de HORAS_CANCELACION horas de anticipación, pierde el adelanto.
 //  Si cancela el dueño, nunca se pierde (el dueño debe devolverlo).
+//
+//  Regla 9 (garantía de lluvia): si el dueño la activó, la cancha NO es
+//  techada y el pronóstico para la hora de la reserva supera UMBRAL_LLUVIA %,
+//  el jugador cancela tarde SIN perder el adelanto (canceladaPorLluvia). Si no
+//  hay pronóstico (Open-Meteo caído o fecha lejana) se aplica la regla 5 normal.
 // ============================================================================
 
 import db from '../../config/database.js';
@@ -30,6 +35,7 @@ import { asegurarDueno, esAdmin } from '../canchas/canchas.service.js';
 import { calcularPrecio, calcularAdelanto } from '../horarios/precios.service.js';
 import { reservasQueCruzan, bloqueosQueCruzan } from '../horarios/disponibilidad.service.js';
 import { mantenimiento } from './mantenimiento.service.js';
+import { climaEnHora } from '../clima/clima.service.js';
 
 const MAX_PENDIENTES = 3;
 const MINUTO_MS = 60 * 1000;
@@ -39,7 +45,7 @@ const INCLUIR_PARA_JUGADOR = { cancha: true, pagos: { orderBy: { creadoEn: 'desc
 
 function vistaCancha(c) {
   if (!c) return c;
-  return { id: c.id, nombre: c.nombre, zona: c.zona, direccion: c.direccion, lat: c.lat, lng: c.lng, telefono: c.telefono, qrPagoUrl: c.qrPagoUrl, duenoId: c.duenoId };
+  return { id: c.id, nombre: c.nombre, zona: c.zona, direccion: c.direccion, lat: c.lat, lng: c.lng, telefono: c.telefono, qrPagoUrl: c.qrPagoUrl, duenoId: c.duenoId, techada: c.techada, garantiaLluvia: c.garantiaLluvia };
 }
 const vistaReserva = r => ({ ...r, cancha: vistaCancha(r.cancha) });
 
@@ -137,18 +143,30 @@ async function cancelar(usuario, id, ahora = new Date()) {
   // Regla 5
   const horasAntes = (reserva.inicio.getTime() - ahora.getTime()) / HORA_MS;
   const canceladaPorJugador = esJugador && !esDelLocal;
-  const adelantoPerdido = canceladaPorJugador && reserva.estado === 'CONFIRMADA' && horasAntes < config.reglas.horasCancelacion;
+  let adelantoPerdido = canceladaPorJugador && reserva.estado === 'CONFIRMADA' && horasAntes < config.reglas.horasCancelacion;
+
+  // Regla 9: solo se consulta el clima cuando el jugador perdería el adelanto
+  let canceladaPorLluvia = false;
+  let clima = null;
+  if (adelantoPerdido && reserva.cancha.garantiaLluvia && !reserva.cancha.techada) {
+    clima = await climaEnHora(reserva.cancha, reserva.inicio, ahora);
+    if (clima?.llueve) {
+      adelantoPerdido = false;
+      canceladaPorLluvia = true;
+    }
+  }
 
   const actualizada = await db.$transaction(async tx => {
     await tx.pago.updateMany({ where: { reservaId: id, estado: 'PENDIENTE' }, data: { estado: 'RECHAZADO', nota: 'Reserva cancelada', revisadoEn: ahora } });
-    return tx.reserva.update({ where: { id }, data: { estado: 'CANCELADA', canceladaEn: ahora, expiraEn: null, adelantoPerdido }, include: { cancha: true } });
+    return tx.reserva.update({ where: { id }, data: { estado: 'CANCELADA', canceladaEn: ahora, expiraEn: null, adelantoPerdido, canceladaPorLluvia }, include: { cancha: true } });
   });
 
   let mensaje = 'Reserva cancelada.';
-  if (adelantoPerdido) mensaje = `Cancelaste con menos de ${config.reglas.horasCancelacion} horas de anticipación: el adelanto de S/ ${Number(reserva.adelanto)} no se devuelve.`;
+  if (canceladaPorLluvia) mensaje = `Garantía de lluvia: el pronóstico da ${clima.probLluvia} % de lluvia a esa hora, así que no pierdes el adelanto. El dueño te lo devolverá.`;
+  else if (adelantoPerdido) mensaje = `Cancelaste con menos de ${config.reglas.horasCancelacion} horas de anticipación: el adelanto de S/ ${Number(reserva.adelanto)} no se devuelve.`;
   else if (reserva.estado === 'CONFIRMADA') mensaje = canceladaPorJugador ? 'Reserva cancelada a tiempo: el dueño te devolverá el adelanto.' : 'Reserva cancelada por el local: devuelve el adelanto al jugador.';
 
-  return { reserva: vistaReserva(actualizada), adelantoPerdido, mensaje };
+  return { reserva: vistaReserva(actualizada), adelantoPerdido, canceladaPorLluvia, mensaje };
 }
 
 export { crear, listarMias, obtener, listarDeCancha, cancelar, MAX_PENDIENTES };

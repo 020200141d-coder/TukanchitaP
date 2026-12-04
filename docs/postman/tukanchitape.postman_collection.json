@@ -15,7 +15,8 @@
     },
     {
       "key": "fecha",
-      "value": "2026-12-02"
+      "value": "",
+      "description": "Se calcula sola antes de cada petición (hoy + 7 días)"
     },
     {
       "key": "tokenJugador",
@@ -1879,6 +1880,140 @@
           ]
         }
       ]
+    },
+    {
+      "name": "7 · Clima",
+      "item": [
+        {
+          "name": "Pronóstico por hora (Open-Meteo)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/canchas/{{canchaId}}/clima?fecha={{fecha}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "canchas",
+                "{{canchaId}}",
+                "clima"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "{{fecha}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae disponible y horas', () => { const d = pm.response.json().data; pm.expect(d).to.have.property('disponible'); pm.expect(d.horas).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Techadas libres si llueve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/canchas/{{canchaId}}/alternativas-techadas?fecha={{fecha}}&hora=15",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "canchas",
+                "{{canchaId}}",
+                "alternativas-techadas"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "{{fecha}}"
+                },
+                {
+                  "key": "hora",
+                  "value": "15"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es una lista', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Más de 16 días (422)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/canchas/{{canchaId}}/clima/dias?dias=20",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "canchas",
+                "{{canchaId}}",
+                "clima",
+                "dias"
+              ],
+              "query": [
+                {
+                  "key": "dias",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// La fecha de las reservas se calcula sola: 7 días después de hoy en hora de Cusco (UTC-5).",
+          "// Así la colección no caduca cuando la fecha fija queda en el pasado.",
+          "const enSieteDias = new Date(Date.now() - 5 * 3600 * 1000 + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);",
+          "pm.collectionVariables.set('fecha', enSieteDias);"
+        ]
+      }
     }
   ]
 }

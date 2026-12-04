@@ -83,73 +83,75 @@ model Usuario {
 }
 
 model Cancha {
-  id          Int        @id @default(autoincrement())
-  duenoId     Int
-  dueno       Usuario    @relation(fields: [duenoId], references: [id], onDelete: Restrict)
-  nombre      String
-  descripcion String?
-  tipo        TipoCancha
-  formato     Int        // 5, 7 u 11 jugadores por lado
-  techada     Boolean    @default(false)
-  conLuz      Boolean    @default(false)
-  lat         Float
-  lng         Float
-  direccion   String
-  zona        String?    // barrio o distrito: Wanchaq, San Sebastián…
-  telefono    String?    // WhatsApp del dueño para el enlace wa.me
-  fotos       String[]   @default([])
-  qrPagoUrl   String?    // imagen del QR de Yape/Plin del dueño
-  publicada   Boolean    @default(false)
-  creadoEn    DateTime   @default(now())
-  tarifas     Tarifa[]
-  bloqueos    Bloqueo[]
-  reservas    Reserva[]
+  id             Int        @id @default(autoincrement())
+  duenoId        Int
+  dueno          Usuario    @relation(fields: [duenoId], references: [id], onDelete: Restrict)
+  nombre         String
+  descripcion    String?
+  tipo           TipoCancha
+  formato        Int // 5, 7 u 11 jugadores por lado
+  techada        Boolean    @default(false)
+  conLuz         Boolean    @default(false)
+  lat            Float
+  lng            Float
+  direccion      String
+  zona           String? // barrio o distrito: Wanchaq, San Sebastián…
+  telefono       String? // WhatsApp del dueño para el enlace wa.me
+  fotos          String[]   @default([])
+  qrPagoUrl      String? // imagen del QR de Yape/Plin del dueño
+  garantiaLluvia Boolean    @default(false) // regla 9: si llueve, el jugador cancela sin perder el adelanto
+  publicada      Boolean    @default(false)
+  creadoEn       DateTime   @default(now())
+  tarifas        Tarifa[]
+  bloqueos       Bloqueo[]
+  reservas       Reserva[]
 
   @@index([publicada])
 }
 
 model Tarifa {
-  id           Int     @id @default(autoincrement())
-  canchaId     Int
-  cancha       Cancha  @relation(fields: [canchaId], references: [id], onDelete: Cascade)
-  diaSemana    Int     // 0 = domingo … 6 = sábado
-  horaInicio   Int     // hora local, 0–23
-  horaFin      Int     // hora local, 1–24 (exclusiva)
-  precioHora   Decimal @db.Decimal(8, 2)
+  id         Int     @id @default(autoincrement())
+  canchaId   Int
+  cancha     Cancha  @relation(fields: [canchaId], references: [id], onDelete: Cascade)
+  diaSemana  Int // 0 = domingo … 6 = sábado
+  horaInicio Int // hora local, 0–23
+  horaFin    Int // hora local, 1–24 (exclusiva)
+  precioHora Decimal @db.Decimal(8, 2)
 
   @@index([canchaId, diaSemana])
 }
 
 model Bloqueo {
-  id        Int           @id @default(autoincrement())
-  canchaId  Int
-  cancha    Cancha        @relation(fields: [canchaId], references: [id], onDelete: Cascade)
-  inicio    DateTime
-  fin       DateTime
-  motivo    MotivoBloqueo @default(OTRO)
-  nota      String?
-  creadoEn  DateTime      @default(now())
+  id       Int           @id @default(autoincrement())
+  canchaId Int
+  cancha   Cancha        @relation(fields: [canchaId], references: [id], onDelete: Cascade)
+  inicio   DateTime
+  fin      DateTime
+  motivo   MotivoBloqueo @default(OTRO)
+  nota     String?
+  creadoEn DateTime      @default(now())
 
   @@index([canchaId, inicio])
 }
 
 model Reserva {
-  id              Int           @id @default(autoincrement())
-  canchaId        Int
-  cancha          Cancha        @relation(fields: [canchaId], references: [id], onDelete: Restrict)
-  jugadorId       Int
-  jugador         Usuario       @relation(fields: [jugadorId], references: [id], onDelete: Restrict)
-  inicio          DateTime
-  fin             DateTime
-  total           Decimal       @db.Decimal(8, 2)
-  adelanto        Decimal       @db.Decimal(8, 2)
-  estado          EstadoReserva @default(PENDIENTE_PAGO)
-  expiraEn        DateTime?     // null cuando ya hay comprobante en revisión o está confirmada
-  adelantoPerdido Boolean       @default(false)
-  canceladaEn     DateTime?
-  creadoEn        DateTime      @default(now())
-  pagos           Pago[]
-  resena          Resena?
+  id                 Int           @id @default(autoincrement())
+  canchaId           Int
+  cancha             Cancha        @relation(fields: [canchaId], references: [id], onDelete: Restrict)
+  jugadorId          Int
+  jugador            Usuario       @relation(fields: [jugadorId], references: [id], onDelete: Restrict)
+  inicio             DateTime
+  fin                DateTime
+  total              Decimal       @db.Decimal(8, 2)
+  adelanto           Decimal       @db.Decimal(8, 2)
+  estado             EstadoReserva @default(PENDIENTE_PAGO)
+  expiraEn           DateTime? // null cuando ya hay comprobante en revisión o está confirmada
+  adelantoPerdido    Boolean       @default(false)
+  canceladaPorLluvia Boolean       @default(false) // regla 9: se aplicó la garantía de lluvia
+  canceladaEn        DateTime?
+  creadoEn           DateTime      @default(now())
+  pagos              Pago[]
+  resena             Resena?
 
   @@index([canchaId, inicio])
   @@index([jugadorId])
@@ -164,7 +166,7 @@ model Pago {
   fotoUrl         String
   monto           Decimal    @db.Decimal(8, 2)
   estado          EstadoPago @default(PENDIENTE)
-  nota            String?    // motivo del rechazo
+  nota            String? // motivo del rechazo
   creadoEn        DateTime   @default(now())
   revisadoEn      DateTime?
 
@@ -181,7 +183,7 @@ model Anuncio {
   anunciante  String
   titulo      String
   texto       String
-  enlace      String?  // web, Facebook o wa.me del anunciante
+  enlace      String? // web, Facebook o wa.me del anunciante
   imagenUrl   String?
   zona        String?
   activo      Boolean  @default(true)
@@ -196,9 +198,9 @@ model Anuncio {
 
 // Dónde se usa cada imagen del sitio (las elige el ADMIN en su panel).
 enum LugarImagen {
-  PORTADA          // fondos del inicio (carrusel)
-  INGRESO          // fondo de ingresar / crear cuenta
-  CANCHA_SIN_FOTO  // se muestra cuando una cancha aún no tiene fotos
+  PORTADA // fondos del inicio (carrusel)
+  INGRESO // fondo de ingresar / crear cuenta
+  CANCHA_SIN_FOTO // se muestra cuando una cancha aún no tiene fotos
 }
 
 // Imágenes administrables del sitio. Al inicio son fotos libres de Unsplash
@@ -208,7 +210,7 @@ model ImagenSitio {
   lugar         LugarImagen
   url           String
   titulo        String?
-  credito       String?     // "Foto de Paul Lora en Unsplash"
+  credito       String? // "Foto de Paul Lora en Unsplash"
   enlaceCredito String?
   orden         Int         @default(0)
   activa        Boolean     @default(true)
@@ -218,10 +220,10 @@ model ImagenSitio {
 }
 
 model Resena {
-  id         Int      @id @default(autoincrement())
-  reservaId  Int      @unique // regla 7: una reseña por reserva
-  reserva    Reserva  @relation(fields: [reservaId], references: [id], onDelete: Cascade)
-  estrellas  Int
-  texto      String?
-  creadoEn   DateTime @default(now())
+  id        Int      @id @default(autoincrement())
+  reservaId Int      @unique // regla 7: una reseña por reserva
+  reserva   Reserva  @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  estrellas Int
+  texto     String?
+  creadoEn  DateTime @default(now())
 }

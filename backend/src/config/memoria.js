@@ -51,10 +51,10 @@ const RELACIONES = {
 // Valores por defecto (los mismos @default del schema.prisma).
 const DEFECTOS = {
   usuario: () => ({ telefono: null, rol: 'JUGADOR', activo: true }),
-  cancha: () => ({ descripcion: null, techada: false, conLuz: false, zona: null, telefono: null, fotos: [], qrPagoUrl: null, publicada: false }),
+  cancha: () => ({ descripcion: null, techada: false, conLuz: false, zona: null, telefono: null, fotos: [], qrPagoUrl: null, garantiaLluvia: false, publicada: false }),
   tarifa: () => ({}),
   bloqueo: () => ({ motivo: 'OTRO', nota: null }),
-  reserva: () => ({ estado: 'PENDIENTE_PAGO', expiraEn: null, adelantoPerdido: false, canceladaEn: null }),
+  reserva: () => ({ estado: 'PENDIENTE_PAGO', expiraEn: null, adelantoPerdido: false, canceladaPorLluvia: false, canceladaEn: null }),
   pago: () => ({ estado: 'PENDIENTE', nota: null, revisadoEn: null }),
   resena: () => ({ texto: null }),
   anuncio: () => ({ enlace: null, imagenUrl: null, zona: null, activo: true, impresiones: 0, clics: 0 }),

@@ -41,6 +41,7 @@ export default {
       tipo: { type: 'string', enum: ['SINTETICO', 'LOSA', 'GRASS'] },
       formato: { type: 'integer', enum: [5, 7, 11] },
       techada: { type: 'boolean' },
+      garantiaLluvia: { type: 'boolean', description: 'Regla 9: si llueve, el jugador cancela sin perder el adelanto' },
       conLuz: { type: 'boolean' },
       lat: { type: 'number' },
       lng: { type: 'number' },

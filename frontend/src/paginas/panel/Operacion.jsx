@@ -10,6 +10,7 @@
 // ============================================================================
 
 import { useState } from 'react';
+import { PronosticoSemana } from '../../componentes/Clima';
 import api from '../../api/cliente';
 import { useCarga } from '../../util/useCarga';
 import Dialogo from '../../componentes/Dialogo';
@@ -63,6 +64,7 @@ export function Calendario({ canchaId }) {
           {aviso.texto}
         </Aviso>
       )}
+      <PronosticoSemana canchaId={canchaId} desde={desde} />
       {reservas.cargando && !reservas.datos && <Cargando />}
       <MensajeError error={reservas.error} alReintentar={reservas.recargar} />
       {reservas.datos && activas.length === 0 && <Vacio titulo="Semana libre" texto="Aún no hay reservas en estos 7 días. Comparte tu cancha por WhatsApp para llenarla." />}

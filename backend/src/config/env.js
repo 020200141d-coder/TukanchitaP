@@ -53,7 +53,13 @@ const config = {
     horasCancelacion: entero(process.env.HORAS_CANCELACION, 6), // regla 5
     porcentajeAdelanto: entero(process.env.PORCENTAJE_ADELANTO, 30),
     horasMaximasReserva: entero(process.env.HORAS_MAXIMAS_RESERVA, 3),
-    diasAnticipacion: entero(process.env.DIAS_ANTICIPACION, 30)
+    diasAnticipacion: entero(process.env.DIAS_ANTICIPACION, 30),
+    umbralLluvia: entero(process.env.UMBRAL_LLUVIA, 60) // regla 9: % de probabilidad de lluvia
+  },
+  // Clima (Open-Meteo: gratis y sin clave). En pruebas nunca se llama a internet.
+  clima: {
+    url: (process.env.CLIMA_URL || 'https://api.open-meteo.com/v1/forecast').trim(),
+    minutosCache: entero(process.env.CLIMA_MINUTOS_CACHE, 30)
   },
   // Almacenamiento de fotos: disco local en desarrollo, Supabase Storage si
   // están estas dos variables.

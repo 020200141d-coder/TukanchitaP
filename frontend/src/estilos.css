@@ -397,3 +397,26 @@ details summary { cursor: pointer; margin-top: .4rem; }
 .estrellas-compactas { display: inline-flex; align-items: center; gap: .25rem; color: var(--aviso); font-weight: 800; }
 .estrellas button { display: inline-flex; }
 .volver svg, .boton svg { flex: none; }
+
+/* ---------- Clima (Open-Meteo): chip por hora, aviso de lluvia, pronóstico semanal ---------- */
+.hora-clima { display: inline-flex; margin-top: 2px; align-items: center; gap: 2px; font-size: .62rem; font-weight: 800; color: var(--texto-suave); text-decoration: none; }
+.hora-clima-lluvia { color: #7dd3fc; }
+.clima-icono { vertical-align: -3px; }
+.clima-lluvia, .clima-tormenta { color: #7dd3fc; }
+.clima-despejado, .clima-parcial { color: #fcd34d; }
+.clima-resumen { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; margin: .2rem 0 .6rem; }
+.clima-fuente { font-size: .78rem; opacity: .75; }
+.aviso-lluvia { border: 1px solid rgb(125 211 252 / 45%); background: rgb(125 211 252 / 9%); border-radius: 12px; padding: .65rem .85rem; margin: .6rem 0; }
+.aviso-lluvia p { margin: .2rem 0; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.aviso-lluvia svg { color: #7dd3fc; flex: none; }
+.alternativas { margin: .2rem 0 0; padding-left: 1.2rem; }
+.alternativas a { color: var(--lima); font-weight: 800; }
+.clima-reserva { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: .3rem 0; color: var(--texto-suave); }
+.clima-reserva-lluvia { color: #7dd3fc; }
+.clima-garantia { display: inline-flex; align-items: center; gap: .25rem; color: var(--lima); font-weight: 800; }
+.pronostico-semana { margin: .4rem 0 1rem; }
+.pronostico-dias { display: grid; grid-template-columns: repeat(7, minmax(84px, 1fr)); gap: .45rem; overflow-x: auto; padding-bottom: .2rem; }
+.pronostico-dia { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .5rem .3rem; border-radius: 12px; border: 1px solid var(--borde); background: var(--vidrio); text-transform: capitalize; }
+.pronostico-dia small { color: var(--texto-suave); font-size: .72rem; }
+.pronostico-dia-lluvia { border-color: rgb(125 211 252 / 55%); background: rgb(125 211 252 / 10%); }
+.pronostico-dia small:last-child { text-transform: none; }

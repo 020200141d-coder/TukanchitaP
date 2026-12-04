@@ -32,7 +32,7 @@ _Última revisión: 27 de noviembre de 2026._
 | Backend (API REST) | ✅ | Express 5 con estructura modular (`src/modules/`), módulos ES y nodemon; JWT, roles, Zod y Swagger en `/docs` |
 | Frontend (React) | ✅ | Inicio con mapa, ficha de cancha, reservas, panel del dueño y panel admin |
 | Pagos | ✅ | Yape/Plin con foto del comprobante y aprobación del dueño |
-| Pruebas | ✅ | 95 pruebas de Jest + Supertest aprobadas; colección de Postman |
+| Pruebas | ✅ | 106 pruebas de Jest + Supertest aprobadas; colección de Postman (47 peticiones) |
 | Integración continua | ✅ | GitHub Actions corre las pruebas en cada push |
 | Despliegue en Render + Supabase | 🔨 | `render.yaml` y guía listos; falta crear los servicios y publicar |
 | Datos reales de las canchas | 🔨 | Coordenadas, precios y horarios por confirmar con cada dueño |
@@ -97,6 +97,7 @@ Cada módulo vive en `backend/src/modules/<módulo>/` con sus archivos `*.routes
 | `horarios` (tarifas, bloqueos, horas libres) | Canal Sayago, Pabel Junior | ✅ | ✅ | ✅ |
 | `pagos` (Yape/Plin y reseñas) | Carpio Letona, Rafit Holger | ✅ | ✅ | ✅ |
 | `admin`, `anuncios` e `imagenes` | Carpio Letona, Rafit Holger | ✅ | ✅ | ✅ |
+| `clima` (Open-Meteo y garantía de lluvia) | Aguirre Bravo, Edson Francisco Lino | ✅ | ✅ | ✅ |
 | Frontend React y pruebas | Paredes Claros, Adrian Mauricio | ✅ | — | ✅ |
 | Despliegue (Render + Supabase) | Aguirre Bravo, Edson Francisco Lino | 🔨 | — | — |
 
@@ -136,3 +137,4 @@ Estos valores se cambian en el `.env` sin tocar código, pero conviene decidirlo
 | 2026-11-27 | Este archivo actualizado con el estado real del código | Edson |
 | 2026-11-27 | Informe del Hito 2 (API REST y base de datos) en APA 7 | Edson |
 | 2026-11-27 | Backend reorganizado en módulos como la guía de la sesión 3 (módulos ES y nodemon); informe de la sesión 3 en APA 7 con capturas; repositorio renombrado a TukanchitaP | Edson |
+| 2026-12-04 | Módulo de clima con Open-Meteo (pronóstico por hora, techadas libres si llueve, pronóstico semanal del dueño) y regla 9 "garantía de lluvia"; 5 canchas reales más en la semilla (10 publicadas) | Edson |

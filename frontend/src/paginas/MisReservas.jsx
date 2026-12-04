@@ -22,6 +22,7 @@ import { Aviso, Cargando, Etiqueta, MensajeError, Vacio } from '../componentes/E
 import { ESTADOS_PAGO, ESTADOS_RESERVA, enlaceComoLlegar, enlaceWhatsApp, fechaLarga, minutosRestantes, rangoHoras, soles, textoReservaWhatsApp } from '../util/formato';
 import { Star } from 'lucide-react';
 import Estrellas from '../componentes/Estrellas';
+import { ClimaReserva } from '../componentes/Clima';
 
 // Anillo de cuenta regresiva (verde con tiempo de sobra, amarillo al final).
 function CuentaRegresiva({ minutos, total = 15 }) {
@@ -62,8 +63,9 @@ export default function MisReservas() {
     const limite = reglas.datos?.horasCancelacion;
     const horasAntes = (new Date(r.inicio) - Date.now()) / 3600000;
     const pierde = r.estado === 'CONFIRMADA' && limite && horasAntes < limite;
+    const garantia = r.cancha.garantiaLluvia && !r.cancha.techada;
     const html = pierde
-      ? `Faltan menos de ${limite} horas:<br><b>perderías el adelanto de ${soles(r.adelanto)}</b>.`
+      ? `Faltan menos de ${limite} horas:<br><b>perderías el adelanto de ${soles(r.adelanto)}</b>.${garantia ? '<br>Salvo que el pronóstico marque lluvia: esta cancha tiene <b>garantía de lluvia</b>.' : ''}`
       : r.estado === 'CONFIRMADA'
         ? 'Estás a tiempo: el dueño te devolverá el adelanto.'
         : 'La hora se liberará para otros jugadores.';
@@ -133,6 +135,8 @@ export default function MisReservas() {
                 Total {soles(r.total)} · adelanto {soles(r.adelanto)}
                 {r.adelantoPerdido && <span className="texto-peligro"> · adelanto perdido por cancelar tarde</span>}
               </p>
+              {['PENDIENTE_PAGO', 'CONFIRMADA'].includes(r.estado) && futura && <ClimaReserva reserva={r} />}
+              {r.canceladaPorLluvia && <p className="texto-suave">Cancelada con garantía de lluvia: no perdiste el adelanto.</p>}
               {r.estado === 'PENDIENTE_PAGO' && !enRevision && min !== null && <CuentaRegresiva minutos={min} total={reglas.datos?.minutosSeparacion || 15} />}
               {ultimoPago?.estado === 'RECHAZADO' && r.estado === 'PENDIENTE_PAGO' && <p className="texto-peligro">El dueño rechazó tu comprobante: {ultimoPago.nota}</p>}
               <div className="fila-botones">

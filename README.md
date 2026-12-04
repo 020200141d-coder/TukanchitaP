@@ -59,12 +59,14 @@ En esta versión, el pago en línea con Mercado Pago del Hito 1 se reemplazó po
 **Jugador**
 - Mapa de canchas (Leaflet + OpenStreetMap) con filtros por tipo, formato, techada, con luz y precio máximo, más la opción "cerca de mí" (ubicación del navegador). El listado viene paginado.
 - Ficha de la cancha: horas libres del día con su precio, tarifas, reseñas, botón **Cómo llegar** (enlace gratuito de Google Maps) y **WhatsApp** del dueño (`wa.me` con el texto ya escrito).
+- **Clima (Open-Meteo):** cada hora muestra el pronóstico (ícono y % de lluvia). Si la hora elegida pinta lluvia y la cancha no tiene techo, la app sugiere **canchas techadas libres cerca** a esa misma hora y recuerda si la cancha tiene **garantía de lluvia**.
 - Reserva: separa la hora **15 minutos**. Luego sube la foto del comprobante de Yape/Plin con el número de operación.
-- **Mis reservas:** estado de cada reserva, cuenta regresiva para pagar, cancelación (con aviso si pierde el adelanto) y reseña después de jugar.
+- **Mis reservas:** estado de cada reserva, pronóstico de la hora del partido, cuenta regresiva para pagar, cancelación (con aviso si pierde el adelanto) y reseña después de jugar.
 
 **Dueño** (`/panel`, todo en ventanas de diálogo)
 - CRUD de sus canchas con ubicación en el mapa (búsqueda por dirección con Nominatim), fotos y QR de Yape/Plin, y botón de publicar o despublicar.
 - Tarifas por franja (por ejemplo, lunes a viernes de 18 a 23 a S/ 70) y bloqueos por lluvia o mantenimiento.
+- Activa la **garantía de lluvia** en sus canchas sin techo y ve el **pronóstico de los próximos 7 días** sobre su calendario.
 - Calendario semanal con WhatsApp a cada jugador, y la bandeja de pagos para aprobar o rechazar comprobantes.
 
 **Admin** (`/admin`)
@@ -110,6 +112,7 @@ Cada imagen se agrega **subiendo y recortando** (Cropper.js, con la proporción 
 | Buscar dirección | Google Places | Nominatim (1 consulta/s, solo al registrar una cancha) |
 | Cómo llegar | Directions API | Enlace `https://www.google.com/maps/dir/?api=1&destination=LAT,LNG` |
 | Cobrar adelanto | Pasarela con comisión | Yape/Plin manual: QR del dueño, foto del comprobante y aprobación |
+| Clima | APIs de clima con clave y plan de pago | **Open-Meteo**: gratis y sin clave; la API guarda el pronóstico 30 min para no repetir llamadas |
 | Avisos | WhatsApp Business API / SMS | Enlaces `wa.me` con el texto listo |
 | Ingresos | Google AdSense | Anuncios directos de negocios del barrio, gestionados en el panel |
 
@@ -138,6 +141,7 @@ backend/
 │   │   ├── admin/      admin.routes.js · .controller.js · .service.js · .schema.js
 │   │   ├── anuncios/   anuncios.routes.js · .controller.js · .service.js · .schema.js
 │   │   ├── imagenes/   imagenes.routes.js · .controller.js · .service.js · .schema.js
+│   │   ├── clima/      clima.routes.js · .controller.js · .service.js · .schema.js  (Open-Meteo)
 │   │   └── salud/      salud.routes.js · salud.controller.js  (GET /, /salud, /api/reglas)
 │   ├── routes/
 │   │   └── index.js          registra las rutas de todos los módulos
@@ -168,7 +172,7 @@ frontend/src
 
 ## Modelo de datos
 
-9 entidades relacionadas (`backend/prisma/schema.prisma`), con 3 migraciones en `backend/prisma/migrations`.
+9 entidades relacionadas (`backend/prisma/schema.prisma`), con 4 migraciones en `backend/prisma/migrations`.
 
 ```mermaid
 erDiagram
@@ -183,10 +187,10 @@ erDiagram
 ```
 
 - **Usuario:** `rol` puede ser JUGADOR, DUENO o ADMIN.
-- **Cancha:** tipo SINTETICO/LOSA/GRASS, formato 5/7/11, techada, con luz, lat/lng, fotos, QR y publicada.
+- **Cancha:** tipo SINTETICO/LOSA/GRASS, formato 5/7/11, techada, con luz, garantía de lluvia, lat/lng, fotos, QR y publicada.
 - **Tarifa:** día de la semana, hora de inicio y de fin, y precio por hora.
 - **Bloqueo:** inicio, fin y motivo (LLUVIA, MANTENIMIENTO…).
-- **Reserva:** total, adelanto, estado PENDIENTE_PAGO/CONFIRMADA/CANCELADA/EXPIRADA/JUGADA, `expiraEn` y `adelantoPerdido`.
+- **Reserva:** total, adelanto, estado PENDIENTE_PAGO/CONFIRMADA/CANCELADA/EXPIRADA/JUGADA, `expiraEn`, `adelantoPerdido` y `canceladaPorLluvia`.
 - **Pago:** YAPE/PLIN, número de operación (único) y foto.
 - **Resena:** una por reserva.
 - **Anuncio:** vigencia y estadísticas de impresiones y clics.
@@ -204,6 +208,7 @@ erDiagram
 | 6 | Un número de operación de Yape/Plin no se acepta dos veces → **409** (además de `@@unique` en la base). | `modules/pagos/pagos.service.js` | `pagos.spec.js` |
 | 7 | Solo reseña quien jugó esa reserva, y una sola vez por reserva. | `modules/pagos/resenas.service.js` | `pagos.spec.js` |
 | 8 | No se reserva en el pasado, fuera del horario de la cancha ni a más de 30 días → **422**. | `modules/reservas/reservas.service.js` | `reservas.spec.js` |
+| 9 | **Garantía de lluvia:** si el dueño la activó, la cancha no tiene techo y el pronóstico para la hora de la reserva llega a `UMBRAL_LLUVIA` (60 %), el jugador cancela tarde **sin perder el adelanto**. Sin pronóstico se aplica la regla 5. | `modules/reservas/reservas.service.js`, `modules/clima/clima.service.js` | `clima.spec.js` |
 
 Además: máximo 3 reservas esperando pago por jugador; tarifas que no se cruzan; no se bloquea encima de reservas activas; no se borra una cancha con historial (se despublica); el admin no puede quitarse su propio rol.
 
@@ -271,6 +276,8 @@ npm run semilla
 | `DATABASE_URL` / `DIRECT_URL` | PostgreSQL (Supabase: pooler y conexión directa). Vacío = modo demo |
 | `JWT_SECRETO` / `JWT_EXPIRA` | Firma y duración del token (obligatorio en producción) |
 | `MINUTOS_SEPARACION`, `HORAS_CANCELACION`, `PORCENTAJE_ADELANTO`, `HORAS_MAXIMAS_RESERVA`, `DIAS_ANTICIPACION` | Reglas de negocio configurables |
+| `UMBRAL_LLUVIA` | % de probabilidad de lluvia desde el que se aplica la regla 9 (60) |
+| `CLIMA_MINUTOS_CACHE` | Minutos que la API guarda el pronóstico de Open-Meteo (30). No hay clave: Open-Meteo es gratis |
 | `SEMILLA_PASSWORD` | Contraseña de los usuarios de prueba (opcional) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` | Fotos en Supabase Storage (vacío = disco local `backend/uploads`) |
 
@@ -283,11 +290,11 @@ Los crea la semilla. Su contraseña es `canchitas123`, o el valor de `SEMILLA_PA
 | Rol | Correo |
 | --- | --- |
 | Admin | `admin@canchitas.test` |
-| Dueño (3 canchas) | `dueno1@canchitas.test` |
-| Dueño (2 canchas y 1 borrador) | `dueno2@canchitas.test` |
+| Dueño (5 canchas) | `dueno1@canchitas.test` |
+| Dueño (5 canchas y 1 borrador) | `dueno2@canchitas.test` |
 | Jugador | `jugador1@canchitas.test`, `jugador2@canchitas.test` |
 
-**Sobre las canchas de la semilla:** son 5 canchitas **reales** de Cusco, armadas con datos públicos de directorios y redes (La Cancha de Cusco, El Monumental de San Antonio, Agua Buena, El Retador de San Miguel, Los Waykis). Las coordenadas exactas, los precios y los horarios son **aproximados y están por confirmar** con cada dueño. Los usuarios, las reservas y los anuncios de la semilla son ficticios.
+**Sobre las canchas de la semilla:** son 10 canchitas **reales** de Cusco, armadas con datos públicos de directorios, redes y Kancha (La Cancha de Cusco, El Monumental de San Antonio, Agua Buena, El Retador de San Miguel, Los Waykis, Los Retadores, Gold Star, El Golazo, Full Pasión y Tuksap; ver `docs/datos/canchas_cusco.csv`). Las coordenadas exactas, los precios y los horarios son **aproximados y están por confirmar** con cada dueño. Los usuarios, las reservas y los anuncios de la semilla son ficticios.
 
 ## API: endpoints principales
 
@@ -308,6 +315,7 @@ La lista completa con ejemplos está en **Swagger: `/docs`** (archivo en `/docs.
 | `POST /api/reservas/:id/resena` · `GET /api/canchas/:id/resenas` | jugador / público | Reseñas |
 | `GET /api/anuncios?zona` · `POST /api/anuncios/:id/clic` | público | Anuncios |
 | `GET /api/imagenes?lugar` | público | Imágenes activas del sitio |
+| `GET /api/canchas/:id/clima?fecha=` · `/clima/dias` · `/alternativas-techadas?fecha&hora` | público | Pronóstico (Open-Meteo) y techadas libres si llueve |
 | `/api/admin/resumen`, `/usuarios`, `/reservas`, `/resenas`, `/anuncios`, `/imagenes` | admin | Panel de administración |
 
 ## Pruebas, cobertura y Postman
@@ -324,7 +332,7 @@ npm test
 npm run cobertura
 ```
 
-Resultado actual: **95 pruebas en 9 archivos**, todas pasan. Cobertura de servicios y esquemas por módulo:
+Resultado actual: **106 pruebas en 10 archivos**, todas pasan. Cobertura de servicios y esquemas por módulo:
 
 | Módulo | Sentencias | Ramas | Funciones | Líneas |
 | --- | --- | --- | --- | --- |
@@ -332,15 +340,16 @@ Resultado actual: **95 pruebas en 9 archivos**, todas pasan. Cobertura de servic
 | `anuncios` | 100 % | 91.7 % | 100 % | 100 % |
 | `auth` | 97.6 % | 84.0 % | 100 % | 100 % |
 | `canchas` | 97.5 % | 90.3 % | 100 % | 100 % |
+| `clima` | 95.0 % | 80.3 % | 96.2 % | 98.9 % |
 | `horarios` | 99.2 % | 96.9 % | 100 % | 100 % |
 | `imagenes` | 97.9 % | 83.9 % | 93.3 % | 97.0 % |
 | `pagos` | 98.6 % | 92.3 % | 100 % | 100 % |
-| `reservas` | 98.8 % | 94.4 % | 100 % | 100 % |
-| **Total medido** | **97.1 %** | **89.5 %** | **98.8 %** | **98.1 %** |
+| `reservas` | 98.9 % | 95.1 % | 100 % | 100 % |
+| **Total medido** | **96.8 %** | **88.3 %** | **98.4 %** | **98.2 %** |
 
 Las pruebas corren en modo módulos ES (`node --experimental-vm-modules`, ya incluido en los scripts). `jest.config.js` exige un mínimo de 70 % en los módulos, y GitHub Actions corre las pruebas en cada push (`.github/workflows/ci.yml`). El reporte HTML queda en `backend/coverage/lcov-report/index.html`.
 
-**Postman:** importa `docs/postman/tukanchitape.postman_collection.json`. Son 44 peticiones con pruebas, que guardan los tokens solas. Corre primero la carpeta *Auth*. Para la subida del comprobante, pon el *Working Directory* de Postman en `docs/postman` (usa `comprobante-ejemplo.png`). Con una API recién iniciada en modo demo, las 44 aserciones pasan. Si la vuelves a correr sin reiniciar, el bloqueo ya existe (409) y el límite de intentos de registro puede responder 429.
+**Postman:** importa `docs/postman/tukanchitape.postman_collection.json`. Son 47 peticiones con pruebas (la carpeta *7 · Clima* prueba el pronóstico), que guardan los tokens solas. Corre primero la carpeta *Auth*. Para la subida del comprobante, pon el *Working Directory* de Postman en `docs/postman` (usa `comprobante-ejemplo.png`). Con una API recién iniciada en modo demo, todas las aserciones pasan. Si la vuelves a correr sin reiniciar, el bloqueo ya existe (409) y el límite de intentos de registro puede responder 429.
 
 ## Anuncios sin saturar
 
@@ -418,8 +427,7 @@ npm run crear-admin -- tucorreo@ejemplo.com "Tu Nombre"
 Mejoras previstas (no incluidas en esta versión):
 - Precios por franja avanzados y descuento en horas muertas.
 - Turnos fijos semanales (reserva recurrente).
-- Clima con Open-Meteo que sugiera canchas techadas cuando va a llover.
-- "Arma tu pichanga": pago dividido entre el equipo y aviso de "falta 1".
+- "Arma tu pichanga": aviso de "falta 1" para completar el equipo.
 - Web Push y PWA (avisos y app instalable).
 - Puntos por jugar y reseñar.
 - Estadísticas del dueño (horas más vendidas, ingresos).

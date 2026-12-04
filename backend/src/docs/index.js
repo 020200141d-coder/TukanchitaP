@@ -16,8 +16,9 @@ import pagos from './rutas/pagos.js';
 import admin from './rutas/admin.js';
 import anuncios from './rutas/anuncios.js';
 import imagenes from './rutas/imagenes.js';
+import clima from './rutas/clima.js';
 
-const partes = [salud, auth, canchas, horarios, reservas, pagos, admin, anuncios, imagenes];
+const partes = [salud, auth, canchas, horarios, reservas, pagos, admin, anuncios, imagenes, clima];
 
 export default {
   openapi: '3.0.3',
@@ -39,7 +40,8 @@ export default {
     { name: 'Pagos', description: 'Comprobantes Yape/Plin y aprobación del dueño' },
     { name: 'Admin', description: 'Panel de administración (solo ADMIN)' },
     { name: 'Anuncios', description: 'Anuncios discretos de negocios del barrio' },
-    { name: 'Imágenes', description: 'Fondos e imágenes del sitio administrables' }
+    { name: 'Imágenes', description: 'Fondos e imágenes del sitio administrables' },
+    { name: 'Clima', description: 'Pronóstico de Open-Meteo, techadas libres si llueve y garantía de lluvia (regla 9)' }
   ],
   components: {
     securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },

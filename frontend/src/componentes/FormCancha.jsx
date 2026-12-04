@@ -15,7 +15,7 @@ import { SelectorUbicacion } from './Mapa';
 import { MensajeError } from './Estado';
 import { buscarDireccion } from '../util/nominatim';
 
-const VACIA = { nombre: '', descripcion: '', tipo: 'SINTETICO', formato: 7, techada: false, conLuz: true, lat: null, lng: null, direccion: '', zona: '', telefono: '', publicada: false, duenoId: '' };
+const VACIA = { nombre: '', descripcion: '', tipo: 'SINTETICO', formato: 7, techada: false, conLuz: true, garantiaLluvia: false, lat: null, lng: null, direccion: '', zona: '', telefono: '', publicada: false, duenoId: '' };
 
 export default function FormCancha({ cancha, duenos, alGuardar }) {
   const [d, setD] = useState(() => (cancha ? { ...VACIA, ...cancha, telefono: cancha.telefono || '', zona: cancha.zona || '', descripcion: cancha.descripcion || '', duenoId: cancha.duenoId } : VACIA));
@@ -55,6 +55,7 @@ export default function FormCancha({ cancha, duenos, alGuardar }) {
       formato: Number(d.formato),
       techada: d.techada,
       conLuz: d.conLuz,
+      garantiaLluvia: d.garantiaLluvia,
       lat: d.lat,
       lng: d.lng,
       direccion: d.direccion,
@@ -109,6 +110,7 @@ export default function FormCancha({ cancha, duenos, alGuardar }) {
       <div className="fila-casillas">
         <Casilla etiqueta="Techada" checked={d.techada} onChange={v => poner('techada', v)} />
         <Casilla etiqueta="Con luz" checked={d.conLuz} onChange={v => poner('conLuz', v)} />
+        {!d.techada && <Casilla etiqueta="Garantía de lluvia (si el pronóstico marca lluvia, el jugador cancela sin perder el adelanto)" checked={d.garantiaLluvia} onChange={v => poner('garantiaLluvia', v)} />}
         <Casilla etiqueta="Publicada (visible para jugadores)" checked={d.publicada} onChange={v => poner('publicada', v)} />
       </div>
       <Campo etiqueta="Descripción" error={c.descripcion}>
