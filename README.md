@@ -264,6 +264,18 @@ npm run migrar:produccion
 npm run semilla
 ```
 
+
+## Abrir desde XAMPP (http://localhost/TukanchitaP)
+
+Apache de XAMPP solo sirve archivos; la API sigue corriendo con Node en el puerto 3000.
+
+1. Backend: en `backend/.env` deja `FRONTEND_URL=http://localhost:5173,http://localhost` y corre `npm run dev`.
+2. Frontend: dentro de `frontend/` crea `.env` con `VITE_API_URL=http://localhost:3000` y corre `npm run build:xampp`.
+3. Copia el **contenido** de `frontend/dist` (incluido `.htaccess`) a `C:\xampp\htdocs\TukanchitaP\`.
+4. Abre http://localhost/TukanchitaP
+
+Si la carpeta en htdocs tiene otro nombre, cambia `/TukanchitaP/` en el script `build:xampp` de `frontend/package.json`.
+
 ## Variables de entorno
 
 `backend/.env.example` (copia como `.env`; el `.env` está en `.gitignore`):

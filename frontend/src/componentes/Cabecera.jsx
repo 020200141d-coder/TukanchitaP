@@ -17,7 +17,7 @@ export default function Cabecera() {
     <header className="cabecera">
       <div className="contenedor cabecera-fila">
         <NavLink to="/" className="marca" aria-label="TukanchitaP, inicio">
-          <img src="/pelota.svg" alt="" width="28" height="28" />
+          <img src={`${import.meta.env.BASE_URL}pelota.svg`} alt="" width="28" height="28" />
           <span>Tukanchita<b>P</b></span>
         </NavLink>
         <nav className="navegacion" aria-label="Principal">

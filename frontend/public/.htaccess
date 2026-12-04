@@ -1,0 +1,9 @@
+# Para servir el frontend compilado desde XAMPP (Apache).
+# Si la ruta no es un archivo real (por ejemplo /canchas/1 o /panel),
+# Apache entrega index.html y React Router muestra la pantalla correcta.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . index.html [L]
+</IfModule>
